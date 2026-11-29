@@ -10,7 +10,6 @@ import {
   Download,
   Search,
   X,
-  ExternalLink,
   Loader2,
   BookOpen,
   RotateCcw,
@@ -20,7 +19,6 @@ import EmptyState from "./EmptyState";
 import {
   type LibraryNode,
   getDisplayFileName,
-  formatFileSize,
   searchLibraryFiles,
 } from "@/lib/bibliotheque";
 
@@ -43,7 +41,6 @@ export default function LibraryExplorer({
 }: LibraryExplorerProps) {
   const [localSearch, setLocalSearch] = useState("");
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());
-  const [previewNode, setPreviewNode] = useState<LibraryNode | null>(null);
   const [downloadingPath, setDownloadingPath] = useState<string | null>(null);
 
   const effectiveQuery = (localSearch || externalSearchQuery).trim();
@@ -101,44 +98,65 @@ export default function LibraryExplorer({
     const displayName = getDisplayFileName(node.name);
     const isDownloading = downloadingPath === node.path;
 
+    const fileLabelContent = (
+      <>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-error/10 text-error">
+          <FileText className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p
+            className={`text-xs sm:text-sm font-medium text-base-content truncate ${
+              node.url ? "group-hover:text-primary transition-colors" : ""
+            }`}
+          >
+            {displayName}
+          </p>
+          {subtitle && (
+            <p className="text-[11px] text-base-content/50 truncate">
+              {subtitle}
+            </p>
+          )}
+        </div>
+      </>
+    );
+
     return (
       <div
         key={node.path}
         style={{ paddingLeft: `${14 + Math.min(depth, 4) * 20}px` }}
         className="flex items-center justify-between gap-2 sm:gap-3 pr-3 sm:pr-4 py-2.5 hover:bg-primary/5 transition-colors group"
       >
-        <button
-          type="button"
-          onClick={() => node.url && setPreviewNode(node)}
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer focus:outline-none"
-          title={displayName}
-        >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-error/10 text-error">
-            <FileText className="h-3.5 w-3.5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-sm font-medium text-base-content truncate group-hover:text-primary transition-colors">
-              {displayName}
-            </p>
-            {subtitle && (
-              <p className="text-[11px] text-base-content/50 truncate">
-                {subtitle}
-              </p>
-            )}
+        {node.url ? (
+          <a
+            href={node.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left focus:outline-none"
+            title={displayName}
+          >
+            {fileLabelContent}
+          </a>
+        ) : (
+          <div
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+            title={displayName}
+          >
+            {fileLabelContent}
           </div>
-        </button>
+        )}
 
         {node.url && (
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setPreviewNode(node)}
+            <a
+              href={node.url}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition cursor-pointer"
-              title="Visualiser le document"
-              aria-label={`Visualiser ${displayName}`}
+              title="Ouvrir le PDF"
+              aria-label={`Ouvrir ${displayName}`}
             >
               <Eye className="h-4 w-4" />
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => handleDownload(node)}
@@ -279,96 +297,6 @@ export default function LibraryExplorer({
       ) : (
         <div className="rounded-2xl border border-base-300 bg-base-100 shadow-xs overflow-hidden divide-y divide-base-200/80">
           {renderTreeNodes(items)}
-        </div>
-      )}
-
-      {/* Modal de prévisualisation PDF */}
-      {previewNode && previewNode.url && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewNode(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in duration-200"
-        >
-          <div className="relative flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-2xl">
-            {/* Barre supérieure */}
-            <div className="flex items-center justify-between gap-2 border-b border-base-300 bg-base-200 px-3 sm:px-4 py-3 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-error/10 text-error">
-                  <FileText className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-bold text-base-content truncate">
-                    {getDisplayFileName(previewNode.name)}
-                  </h4>
-                  {previewNode.size && (
-                    <p className="text-[11px] text-base-content/60">
-                      PDF · {formatFileSize(previewNode.size)}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleDownload(previewNode)}
-                  disabled={downloadingPath === previewNode.path}
-                  className="btn btn-xs sm:btn-sm btn-primary rounded-xl gap-1.5 font-bold"
-                >
-                  {downloadingPath === previewNode.path ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span className="hidden sm:inline">Télécharger</span>
-                </button>
-
-                <a
-                  href={previewNode.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-xs sm:btn-sm btn-ghost rounded-xl gap-1 font-semibold"
-                  title="Ouvrir dans un nouvel onglet"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Ouvrir</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => setPreviewNode(null)}
-                  className="btn btn-circle btn-ghost btn-xs sm:btn-sm"
-                  aria-label="Fermer l'aperçu"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Rappel mobile si le navigateur ne rend pas les PDF en iframe */}
-            <div className="sm:hidden flex items-center justify-between gap-2 bg-base-200/60 border-b border-base-300 px-3 py-2 text-xs text-base-content/75">
-              <span>Problème d&apos;affichage sur mobile ?</span>
-              <a
-                href={previewNode.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
-              >
-                <span>Ouvrir le PDF</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-
-            {/* Visionneuse */}
-            <div className="flex-1 bg-base-200 overflow-hidden">
-              <iframe
-                src={previewNode.url}
-                title={getDisplayFileName(previewNode.name)}
-                className="h-full w-full border-0 bg-white"
-              />
-            </div>
-          </div>
         </div>
       )}
     </div>
