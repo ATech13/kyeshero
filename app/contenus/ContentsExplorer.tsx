@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import AudioPlayer from "../components/AudioPlayer";
 import UniversalVideoCard from "../components/UniversalVideoCard";
+import LibraryExplorer from "../components/LibraryExplorer";
 import EmptyState from "../components/EmptyState";
 import {
   Headphones,
@@ -20,6 +21,11 @@ import {
 import type { ChurchMedia, ChurchYouTubeVideo } from "@/types/type";
 import { detectVideoPlatform, extractYouTubeId } from "@/lib/video-platforms";
 import { matchesSearchQuery } from "@/lib/search";
+import {
+  type LibraryNode,
+  type LibraryPayload,
+  searchLibraryFiles,
+} from "@/lib/bibliotheque";
 
 // Icône Facebook
 function FacebookIcon({ className }: { className?: string }) {
@@ -43,7 +49,7 @@ function TikTokIcon({ className }: { className?: string }) {
   );
 }
 
-export type MediaTab = "ALL" | "VIDEOS" | "AUDIOS";
+export type MediaTab = "ALL" | "VIDEOS" | "AUDIOS" | "LIBRARY";
 export type MainCategory = "ALL" | "SERMON" | "SONG" | "TEACHING";
 export type PlatformFilter = "ALL" | "YOUTUBE" | "FACEBOOK" | "TIKTOK";
 
@@ -58,7 +64,7 @@ export default function ContentsExplorer({
   initialVideos,
   liveVideoId,
 }: ContentsExplorerProps) {
-  // Onglet principal : Tous / Vidéos / Audios
+  // Onglet principal : Tous / Vidéos / Audios / Bibliothèque
   const [activeTab, setActiveTab] = useState<MediaTab>("ALL");
 
   // Filtre thématique (pour Tous ou Audios)
@@ -71,6 +77,34 @@ export default function ContentsExplorer({
   const [searchQuery, setSearchQuery] = useState("");
   const [clientLiveVideoId, setClientLiveVideoId] = useState<string | null>(null);
   const probeContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Données de la bibliothèque externe chargées via /api/bibliotheque
+  const [libraryItems, setLibraryItems] = useState<LibraryNode[]>([]);
+  const [libraryTotalFiles, setLibraryTotalFiles] = useState<number>(0);
+  const [libraryLoading, setLibraryLoading] = useState<boolean>(true);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
+
+  const loadLibrary = useCallback(async () => {
+    setLibraryLoading(true);
+    setLibraryError(null);
+    try {
+      const res = await fetch("/api/bibliotheque");
+      if (!res.ok) throw new Error("Erreur de chargement");
+      const data: LibraryPayload = await res.json();
+      setLibraryItems(Array.isArray(data.items) ? data.items : []);
+      setLibraryTotalFiles(
+        typeof data.totalFiles === "number" ? data.totalFiles : 0
+      );
+    } catch {
+      setLibraryError("Impossible de charger la bibliothèque pour le moment.");
+    } finally {
+      setLibraryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLibrary();
+  }, [loadLibrary]);
 
   const latestYouTubeVideo = useMemo(
     () =>
@@ -233,7 +267,7 @@ export default function ContentsExplorer({
 
   // Filtrage des audios (ImageKit)
   const filteredAudios = useMemo(() => {
-    if (activeTab === "VIDEOS") return [];
+    if (activeTab === "VIDEOS" || activeTab === "LIBRARY") return [];
 
     return initialAudios.filter((audio) => {
       // Filtre thématique
@@ -254,7 +288,7 @@ export default function ContentsExplorer({
 
   // Filtrage des vidéos (YouTube, Facebook, TikTok)
   const filteredVideos = useMemo(() => {
-    if (activeTab === "AUDIOS") return [];
+    if (activeTab === "AUDIOS" || activeTab === "LIBRARY") return [];
 
     return initialVideos.filter((video) => {
       const platform = detectVideoPlatform(video.youtubeUrl || video.youtubeVideoId);
@@ -293,7 +327,22 @@ export default function ContentsExplorer({
     });
   }, [initialVideos, activeTab, videoPlatform, category, searchQuery]);
 
-  const totalResults = filteredAudios.length + filteredVideos.length;
+  const filteredLibraryCount = useMemo(() => {
+    if (activeTab === "VIDEOS" || activeTab === "AUDIOS") return 0;
+    if (!searchQuery.trim()) return libraryTotalFiles;
+    return searchLibraryFiles(libraryItems, searchQuery).length;
+  }, [activeTab, libraryItems, libraryTotalFiles, searchQuery]);
+
+  const showLibrarySection =
+    activeTab === "LIBRARY" ||
+    (activeTab === "ALL" &&
+      (libraryLoading ||
+        Boolean(libraryError) ||
+        !searchQuery.trim() ||
+        filteredLibraryCount > 0));
+
+  const totalResults =
+    filteredAudios.length + filteredVideos.length + filteredLibraryCount;
 
   return (
     <div className="space-y-8">
@@ -304,7 +353,7 @@ export default function ContentsExplorer({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-base-content/40" />
           <input
             type="text"
-            placeholder="Rechercher une prédication, un chant, un orateur..."
+            placeholder="Rechercher une prédication, un chant, un document..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="input input-bordered w-full pl-11 pr-10 py-6 rounded-2xl bg-base-200/50 text-base focus:bg-base-100 transition shadow-2xs"
@@ -320,25 +369,22 @@ export default function ContentsExplorer({
           )}
         </div>
 
-        {/* 2. Choix du type de contenu (Onglets clairs) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <div className="grid grid-cols-3 sm:flex w-full sm:w-auto rounded-2xl bg-base-200/80 p-1 border border-base-300/60 self-start sm:self-auto overflow-hidden">
+        {/* 2. Choix du type de contenu (Onglets responsifs) */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
+          <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap lg:flex-nowrap w-full sm:w-auto gap-1 rounded-2xl bg-base-200/80 p-1 border border-base-300/60">
             <button
               type="button"
               onClick={() => {
                 setActiveTab("ALL");
               }}
-              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer ${
                 activeTab === "ALL"
                   ? "bg-base-100 text-base-content shadow-xs"
                   : "text-base-content/70 hover:text-base-content"
               }`}
             >
               <Layers className="h-4 w-4 shrink-0" />
-              <span>Tout</span>
-              <span className="rounded-full bg-base-300/80 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold shrink-0">
-                {initialAudios.length + initialVideos.length}
-              </span>
+              <span>Tous</span>
             </button>
 
             <button
@@ -346,7 +392,7 @@ export default function ContentsExplorer({
               onClick={() => {
                 setActiveTab("VIDEOS");
               }}
-              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer ${
                 activeTab === "VIDEOS"
                   ? "bg-error text-white shadow-xs"
                   : "text-base-content/70 hover:text-error"
@@ -354,13 +400,6 @@ export default function ContentsExplorer({
             >
               <Video className="h-4 w-4 shrink-0" />
               <span>Vidéos</span>
-              <span
-                className={`rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold shrink-0 ${
-                  activeTab === "VIDEOS" ? "bg-white/20 text-white" : "bg-base-300/80"
-                }`}
-              >
-                {initialVideos.length}
-              </span>
             </button>
 
             <button
@@ -368,7 +407,7 @@ export default function ContentsExplorer({
               onClick={() => {
                 setActiveTab("AUDIOS");
               }}
-              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer ${
                 activeTab === "AUDIOS"
                   ? "bg-primary text-primary-content shadow-xs"
                   : "text-base-content/70 hover:text-primary"
@@ -376,18 +415,26 @@ export default function ContentsExplorer({
             >
               <Headphones className="h-4 w-4 shrink-0" />
               <span>Audios</span>
-              <span
-                className={`rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold shrink-0 ${
-                  activeTab === "AUDIOS" ? "bg-white/20 text-white" : "bg-base-300/80"
-                }`}
-              >
-                {initialAudios.length}
-              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("LIBRARY");
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer ${
+                activeTab === "LIBRARY"
+                  ? "bg-secondary text-secondary-content shadow-xs"
+                  : "text-base-content/70 hover:text-secondary"
+              }`}
+            >
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span>Bibliothèque</span>
             </button>
           </div>
 
           {/* Compteur de résultats & bouton réinitialiser */}
-          <div className="flex items-center gap-2 text-xs text-base-content/60 self-end sm:self-auto">
+          <div className="flex items-center gap-2 text-xs text-base-content/60 self-end md:self-auto">
             <span>
               {totalResults} résultat{totalResults > 1 ? "s" : ""}
             </span>
@@ -409,7 +456,7 @@ export default function ContentsExplorer({
       </div>
 
       {/* Affichage des résultats */}
-      {totalResults === 0 ? (
+      {totalResults === 0 && !showLibrarySection ? (
         <EmptyState
           icon={<Radio className="h-7 w-7" />}
           title="Aucun contenu trouvé"
@@ -482,6 +529,31 @@ export default function ContentsExplorer({
                   />
                 ))}
               </div>
+            </section>
+          )}
+
+          {/* Section Bibliothèque */}
+          {showLibrarySection && (
+            <section className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-base-300 pb-3">
+                <div className="flex items-center gap-2 text-secondary">
+                  <BookOpen className="h-5 w-5 shrink-0" />
+                  <h2 className="text-xl sm:text-2xl font-black text-base-content">
+                    Bibliothèque ({libraryLoading ? "…" : filteredLibraryCount})
+                  </h2>
+                </div>
+                <span className="text-xs text-base-content/60">
+                  Parcourez les documents et ressources
+                </span>
+              </div>
+
+              <LibraryExplorer
+                items={libraryItems}
+                isLoading={libraryLoading}
+                error={libraryError}
+                onRetry={loadLibrary}
+                externalSearchQuery={searchQuery}
+              />
             </section>
           )}
         </div>
