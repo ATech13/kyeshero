@@ -6,6 +6,7 @@ import {
   Video,
   Headphones,
   Plus,
+  Pencil,
   Trash2,
   ExternalLink,
   Play,
@@ -54,7 +55,29 @@ export default function AdminContentsManager({
 
   // Modals
   const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [editingVideo, setEditingVideo] = useState<any | null>(null);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
+  const [editingAudio, setEditingAudio] = useState<any | null>(null);
+
+  const openCreateVideoModal = () => {
+    setEditingVideo(null);
+    setVideoModalOpen(true);
+  };
+
+  const openEditVideoModal = (vid: any) => {
+    setEditingVideo(vid);
+    setVideoModalOpen(true);
+  };
+
+  const openCreateAudioModal = () => {
+    setEditingAudio(null);
+    setAudioModalOpen(true);
+  };
+
+  const openEditAudioModal = (item: any) => {
+    setEditingAudio(item);
+    setAudioModalOpen(true);
+  };
 
   // Filtres vidéos
   const [videoPlatformFilter, setVideoPlatformFilter] = useState<string>("ALL");
@@ -169,7 +192,7 @@ export default function AdminContentsManager({
         <div className="flex flex-wrap items-center gap-2">
           {activeTab === "videos" ? (
             <button
-              onClick={() => setVideoModalOpen(true)}
+              onClick={openCreateVideoModal}
               className="btn btn-primary btn-sm rounded-xl font-bold shadow-xs gap-1.5 w-full sm:w-auto"
             >
               <Plus className="h-4 w-4" />
@@ -177,7 +200,7 @@ export default function AdminContentsManager({
             </button>
           ) : (
             <button
-              onClick={() => setAudioModalOpen(true)}
+              onClick={openCreateAudioModal}
               className="btn btn-primary btn-sm rounded-xl font-bold shadow-xs gap-1.5 w-full sm:w-auto"
             >
               <Plus className="h-4 w-4" />
@@ -333,7 +356,7 @@ export default function AdminContentsManager({
                 Collez un lien YouTube, Facebook ou TikTok pour ajouter du contenu vidéo.
               </p>
               <button
-                onClick={() => setVideoModalOpen(true)}
+                onClick={openCreateVideoModal}
                 className="btn btn-primary btn-sm rounded-xl font-bold mt-4"
               >
                 Ajouter une vidéo
@@ -442,15 +465,28 @@ export default function AdminContentsManager({
                           <span>Voir sur {platform}</span>
                         </a>
 
-                        <button
-                          onClick={() => handleDeleteVideo(vid.id, vid.title)}
-                          disabled={deletingVideoId === vid.id}
-                          className="btn btn-ghost btn-xs sm:btn-sm text-error hover:bg-error/10 rounded-xl flex items-center gap-1.5"
-                          title="Supprimer la vidéo"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          <span className="sm:hidden text-xs font-semibold">Supprimer</span>
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditVideoModal(vid)}
+                            className="btn btn-ghost btn-xs sm:btn-sm text-base-content/70 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5"
+                            title="Modifier la vidéo"
+                            aria-label={`Modifier ${vid.title}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                            <span className="sm:hidden text-xs font-semibold">Modifier</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteVideo(vid.id, vid.title)}
+                            disabled={deletingVideoId === vid.id}
+                            className="btn btn-ghost btn-xs sm:btn-sm text-error hover:bg-error/10 rounded-xl flex items-center gap-1.5"
+                            title="Supprimer la vidéo"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sm:hidden text-xs font-semibold">Supprimer</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -531,7 +567,7 @@ export default function AdminContentsManager({
                 Téléversez votre première prédication ou votre chant de louange sur ImageKit.
               </p>
               <button
-                onClick={() => setAudioModalOpen(true)}
+                onClick={openCreateAudioModal}
                 className="btn btn-primary btn-sm rounded-xl font-bold mt-4"
               >
                 Publier un audio
@@ -642,7 +678,18 @@ export default function AdminContentsManager({
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t border-base-200 sm:border-0 shrink-0">
+                    <div className="flex items-center justify-end gap-1 pt-2 sm:pt-0 border-t border-base-200 sm:border-0 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditAudioModal(item)}
+                        className="btn btn-ghost btn-xs sm:btn-sm text-base-content/70 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5"
+                        title="Modifier l'audio"
+                        aria-label={`Modifier ${item.title}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        <span className="sm:hidden text-xs font-semibold">Modifier</span>
+                      </button>
+
                       <button
                         onClick={() => handleDeleteAudio(item.id, item.title)}
                         disabled={deletingAudioId === item.id}
@@ -661,15 +708,23 @@ export default function AdminContentsManager({
         </div>
       )}
 
-      {/* Modals pour ajout vidéo & audio */}
+      {/* Modals pour ajout & modification vidéo & audio */}
       <YouTubeFormModal
         isOpen={videoModalOpen}
-        onClose={() => setVideoModalOpen(false)}
+        onClose={() => {
+          setVideoModalOpen(false);
+          setEditingVideo(null);
+        }}
+        videoToEdit={editingVideo}
       />
 
       <AudioFormModal
         isOpen={audioModalOpen}
-        onClose={() => setAudioModalOpen(false)}
+        onClose={() => {
+          setAudioModalOpen(false);
+          setEditingAudio(null);
+        }}
+        mediaToEdit={editingAudio}
       />
     </div>
   );

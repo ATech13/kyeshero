@@ -3,7 +3,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { X, Youtube, CheckCircle2, AlertCircle, Loader2, RefreshCw, Video } from "lucide-react";
 import { toast } from "sonner";
-import { createYouTubeVideo, getYouTubeVideoMetadata, getFacebookVideoMetadata } from "@/actions/videos";
+import {
+  createYouTubeVideo,
+  updateYouTubeVideo,
+  getYouTubeVideoMetadata,
+  getFacebookVideoMetadata,
+} from "@/actions/videos";
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 import { detectVideoPlatform, VideoPlatform } from "@/lib/video-platforms";
 import { useRouter } from "next/navigation";
@@ -30,13 +35,16 @@ function TikTokIcon({ className }: { className?: string }) {
 interface YouTubeFormModalProps {
   isOpen: boolean;
   onClose: () => void;
+  videoToEdit?: any | null;
 }
 
 export default function YouTubeFormModal({
   isOpen,
   onClose,
+  videoToEdit,
 }: YouTubeFormModalProps) {
   const router = useRouter();
+  const isEditing = Boolean(videoToEdit);
   const [videoUrl, setVideoUrl] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -71,10 +79,52 @@ export default function YouTubeFormModal({
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+
+    if (videoToEdit) {
+      const existingUrl = videoToEdit.youtubeUrl || "";
+      const existingPlatform = detectVideoPlatform(existingUrl || videoToEdit.youtubeVideoId || "");
+      const existingYtId = extractYouTubeVideoId(existingUrl || videoToEdit.youtubeVideoId || "");
+
+      // Empêcher le re-fetch automatique d'écraser le titre déjà enregistré
+      if (existingYtId) {
+        lastFetchedIdRef.current = existingYtId;
+      } else if (existingPlatform === "FACEBOOK") {
+        lastFetchedIdRef.current = existingUrl.trim();
+      } else {
+        lastFetchedIdRef.current = null;
+      }
+
+      let rawChannel = videoToEdit.channelName || "Assemblée Chrétienne Goma Keshero";
+      let rawDesc = videoToEdit.description || "";
+      let parsedTiktokCategory: "CLIP" | "SONG" | "SHORT" = "CLIP";
+
+      if (existingPlatform === "TIKTOK") {
+        if (rawChannel.endsWith(" · Chant") || rawDesc.startsWith("[Chant & Louange]")) {
+          parsedTiktokCategory = "SONG";
+          rawChannel = rawChannel.replace(/ · Chant$/, "");
+          rawDesc = rawDesc.replace(/^\[Chant & Louange\]\s*/, "");
+        } else if (rawChannel.endsWith(" · Court") || rawDesc.startsWith("[Courte vidéo]")) {
+          parsedTiktokCategory = "SHORT";
+          rawChannel = rawChannel.replace(/ · Court$/, "");
+          rawDesc = rawDesc.replace(/^\[Courte vidéo\]\s*/, "");
+        } else {
+          parsedTiktokCategory = "CLIP";
+          rawChannel = rawChannel.replace(/ · Extrait$/, "");
+          rawDesc = rawDesc.replace(/^\[Extrait de prédication\]\s*/, "");
+        }
+      }
+
+      setVideoUrl(existingUrl);
+      setTitle(videoToEdit.title || "");
+      setDescription(rawDesc);
+      setChannelName(rawChannel);
+      setTiktokCategory(parsedTiktokCategory);
+      setAutoFetchedTitle("");
+    } else {
       resetForm();
     }
-  }, [isOpen, resetForm]);
+  }, [isOpen, videoToEdit, resetForm]);
 
   // Récupération automatique du titre si YouTube
   const fetchYouTubeMetadata = useCallback(async (videoId: string, isManual = false) => {
@@ -138,6 +188,8 @@ export default function YouTubeFormModal({
 
   // Détection automatique dès que l'ID YouTube ou l'URL Facebook change
   useEffect(() => {
+    if (!isOpen) return;
+
     if (detectedYouTubeId) {
       if (detectedYouTubeId !== lastFetchedIdRef.current) {
         fetchYouTubeMetadata(detectedYouTubeId);
@@ -154,7 +206,7 @@ export default function YouTubeFormModal({
       lastFetchedIdRef.current = null;
       setAutoFetchedTitle("");
     }
-  }, [detectedYouTubeId, platform, videoUrl, fetchYouTubeMetadata, fetchFacebookMetadata]);
+  }, [isOpen, detectedYouTubeId, platform, videoUrl, fetchYouTubeMetadata, fetchFacebookMetadata]);
 
   if (!isOpen) return null;
 
@@ -197,27 +249,43 @@ export default function YouTubeFormModal({
         }
       }
 
-      await createYouTubeVideo({
-        youtubeUrl: videoUrl.trim(),
-        title: title.trim(),
-        description: finalDescription || null,
-        channelName: finalChannel,
-        status: "PUBLISHED" as const,
-      });
+      if (isEditing && videoToEdit) {
+        const trimmedUrl = videoUrl.trim();
+        const updatePayload: Record<string, unknown> = {
+          title: title.trim(),
+          description: finalDescription || null,
+          channelName: finalChannel,
+        };
+        if (trimmedUrl !== videoToEdit.youtubeUrl) {
+          updatePayload.youtubeUrl = trimmedUrl;
+        }
 
-      toast.success(`Vidéo ${platform} ajoutée avec succès !`);
-      resetForm();
+        await updateYouTubeVideo(videoToEdit.id, updatePayload);
+        toast.success("Vidéo mise à jour avec succès !");
+      } else {
+        await createYouTubeVideo({
+          youtubeUrl: videoUrl.trim(),
+          title: title.trim(),
+          description: finalDescription || null,
+          channelName: finalChannel,
+          status: "PUBLISHED" as const,
+        });
+
+        toast.success(`Vidéo ${platform} ajoutée avec succès !`);
+        resetForm();
+      }
+
       router.refresh();
       onClose();
     } catch (err: any) {
-      toast.error(err.message || "Impossible d'ajouter la vidéo");
+      toast.error(err.message || (isEditing ? "Impossible de modifier la vidéo" : "Impossible d'ajouter la vidéo"));
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleClose = () => {
-    resetForm();
+    if (!isEditing) resetForm();
     onClose();
   };
 
@@ -228,7 +296,7 @@ export default function YouTubeFormModal({
           <div className="flex items-center gap-2">
             <Video className="h-5 w-5 text-primary" />
             <h2 className="text-xl font-bold text-base-content">
-              Ajouter une vidéo externe
+              {isEditing ? "Modifier la vidéo" : "Ajouter une vidéo externe"}
             </h2>
           </div>
           <button
@@ -441,7 +509,13 @@ export default function YouTubeFormModal({
               disabled={isSaving || !videoUrl.trim() || !title.trim() || isLoadingMeta}
               className="btn btn-primary btn-sm rounded-xl px-5 font-bold"
             >
-              {isSaving ? "Ajout en cours..." : "Ajouter à la médiathèque"}
+              {isSaving
+                ? isEditing
+                  ? "Enregistrement..."
+                  : "Ajout en cours..."
+                : isEditing
+                ? "Mettre à jour"
+                : "Ajouter à la médiathèque"}
             </button>
           </div>
         </form>

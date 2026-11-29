@@ -22,10 +22,14 @@ function formatBytes(bytes: number): string {
 }
 
 function formatTime(seconds: number): string {
-  if (isNaN(seconds) || seconds < 0) return "0:00";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  if (isNaN(seconds) || !Number.isFinite(seconds) || seconds < 0) return "00:00:00";
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
 }
 
 export default function AudioPlayer({
@@ -115,8 +119,12 @@ export default function AudioPlayer({
 
     const onTimeUpdate = () => setCurrentTime(audio.currentTime);
 
-    const onLoadedMetadata = () => {
-      if (audio.duration && !isNaN(audio.duration)) {
+    const syncDuration = () => {
+      if (
+        audio.duration &&
+        !isNaN(audio.duration) &&
+        Number.isFinite(audio.duration)
+      ) {
         setDuration(audio.duration);
         // Si la taille n'est toujours pas résolue, estimer avec la durée détectée
         setDisplayFileSize((prev) => {
@@ -133,17 +141,23 @@ export default function AudioPlayer({
       setCurrentTime(0);
     };
 
+    if (audio.readyState >= 1) {
+      syncDuration();
+    }
+
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("timeupdate", onTimeUpdate);
-    audio.addEventListener("loadedmetadata", onLoadedMetadata);
+    audio.addEventListener("loadedmetadata", syncDuration);
+    audio.addEventListener("durationchange", syncDuration);
     audio.addEventListener("ended", onEnded);
 
     return () => {
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("timeupdate", onTimeUpdate);
-      audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+      audio.removeEventListener("loadedmetadata", syncDuration);
+      audio.removeEventListener("durationchange", syncDuration);
       audio.removeEventListener("ended", onEnded);
 
       // Couper le son si le composant est retiré de la page
