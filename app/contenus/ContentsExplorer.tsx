@@ -441,6 +441,7 @@ export default function ContentsExplorer({
                   <UniversalVideoCard
                     key={video.id}
                     id={video.id}
+                    slug={video.slug}
                     videoUrl={video.youtubeUrl || video.youtubeVideoId}
                     title={video.title}
                     description={video.description}

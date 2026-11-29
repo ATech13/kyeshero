@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { ThumbsUp, Share2, Globe, X, ChevronLeft, ChevronRight, Check } from "lucide-react";
-import { toast } from "sonner";
 import { likePhotoPublication, type PhotoPublication } from "@/actions/events";
+import { shareLink } from "@/lib/share-client";
 
 interface PhotoPublicationCardProps {
   publication: PhotoPublication;
@@ -54,30 +54,15 @@ export default function PhotoPublicationCard({ publication }: PhotoPublicationCa
   };
 
   // Gestion du partage (Web Share API ou Copier dans le presse-papier)
-  const handleShare = async () => {
-    const postUrl = typeof window !== "undefined" 
-      ? `${window.location.origin}/evenements/${publication.slug}`
-      : `/evenements/${publication.slug}`;
-
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: "Assemblée Chrétienne de Goma - Kyeshero",
-          text: publication.title,
-          url: postUrl,
-        });
-        return;
-      } catch (err) {
-        // Annulé par l'utilisateur ou non supporté
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(postUrl);
-      toast.success("Lien copié dans le presse-papier !");
-    } catch {
-      toast.error("Impossible de copier le lien.");
-    }
+  const handleShare = () => {
+    shareLink({
+      pathOrUrl: `/evenements/${publication.slug}`,
+      title: publication.title,
+      text: publication.description?.trim()
+        ? `${publication.title} — ${publication.description.trim().slice(0, 120)}`
+        : `${publication.title} — Assemblée Chrétienne de Goma Kyeshero`,
+      copiedMessage: "Lien de l'événement copié dans le presse-papier !",
+    });
   };
 
   // Formatage de la date relative ou absolue

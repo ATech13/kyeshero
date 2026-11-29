@@ -7,6 +7,7 @@ import { POST_CATEGORY_LABELS, POST_CATEGORY_COLORS } from "@/lib/post-constants
 import { PostCategory } from "@prisma/client";
 import PostGalleryView from "./PostGalleryView";
 import type { Metadata } from "next";
+import { buildDetailShareMetadata } from "@/lib/share-metadata";
 
 interface PostPageProps {
   params: Promise<{
@@ -24,28 +25,19 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     };
   }
 
-  const shareImage = post.coverImageUrl || "/images/logo-share.png";
+  const firstImage = post.images?.[0]?.imageUrl || post.coverImageUrl;
+  const description =
+    post.description?.trim() ||
+    post.images?.[0]?.caption?.trim() ||
+    `${post.title} — Assemblée Chrétienne de Goma Kyeshero.`;
 
-  return {
-    title: `${post.title} · Assemblée Chrétienne de Goma Kyeshero`,
-    description: post.description ? post.description.slice(0, 160) : "",
-    openGraph: {
-      title: post.title,
-      description: post.description ? post.description.slice(0, 160) : undefined,
-      images: [
-        {
-          url: shareImage,
-          alt: post.title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.description ? post.description.slice(0, 160) : undefined,
-      images: [shareImage],
-    },
-  };
+  return buildDetailShareMetadata({
+    path: `/publications/${post.slug}`,
+    title: post.title,
+    description,
+    imageUrl: firstImage,
+    ogType: "article",
+  });
 }
 
 export default async function SinglePostPage({ params }: PostPageProps) {

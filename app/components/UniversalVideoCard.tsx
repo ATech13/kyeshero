@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Play, Youtube, X, ExternalLink, MessageSquareHeart } from "lucide-react";
+import { Play, Youtube, X, ExternalLink, MessageSquareHeart, Share2 } from "lucide-react";
 import { parseVideo, VideoPlatform } from "@/lib/video-platforms";
+import { shareLink } from "@/lib/share-client";
 import PreachingInteractionForm from "./PreachingInteractionForm";
 
 // Icône Facebook SVG
@@ -26,6 +27,7 @@ function TikTokIcon({ className }: { className?: string }) {
 
 interface UniversalVideoCardProps {
   id: string;
+  slug?: string;
   videoUrl: string;
   title: string;
   description?: string | null;
@@ -39,6 +41,7 @@ interface UniversalVideoCardProps {
 
 export default function UniversalVideoCard({
   id,
+  slug,
   videoUrl,
   title,
   description,
@@ -50,6 +53,16 @@ export default function UniversalVideoCard({
 }: UniversalVideoCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const parsed = parseVideo(videoUrl, thumbnailUrl);
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    shareLink({
+      pathOrUrl: `/contenus/${slug || id}`,
+      title,
+      text: `${title} — Assemblée Chrétienne de Goma Kyeshero`,
+      copiedMessage: "Lien de la vidéo copié dans le presse-papier !",
+    });
+  };
 
   const handleOpenModal = () => {
     if (typeof document !== "undefined") {
@@ -140,9 +153,20 @@ export default function UniversalVideoCard({
 
         {/* Métadonnées */}
         <div className="flex flex-1 flex-col p-4 min-w-0 space-y-2">
-          <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider truncate">
-            {channelName || "Assemblée Chrétienne Goma"}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <p className="font-semibold text-secondary uppercase tracking-wider truncate">
+              {channelName || "Assemblée Chrétienne Goma"}
+            </p>
+            <span className="shrink-0 text-base-content/50">
+              {publishedAt
+                ? new Date(publishedAt).toLocaleDateString("fr-FR", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })
+                : "Récemment"}
+            </span>
+          </div>
 
           <h3
             onClick={handleOpenModal}
@@ -158,18 +182,19 @@ export default function UniversalVideoCard({
             </p>
           )}
 
-          <div className="mt-auto pt-3 flex items-center justify-between text-xs text-base-content/50 border-t border-base-200">
-            <span>
-              {publishedAt
-                ? new Date(publishedAt).toLocaleDateString("fr-FR", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })
-                : "Récemment"}
-            </span>
+          <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-base-content/50 border-t border-base-200">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-base-content/75 hover:text-primary transition cursor-pointer shrink-0"
+              title="Partager cette vidéo"
+              aria-label={`Partager ${title}`}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Partager</span>
+            </button>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={handleOpenModal}
@@ -281,17 +306,27 @@ export default function UniversalVideoCard({
             </div>
 
             {/* Barre de pied du modal */}
-            <div className="p-3 bg-base-100 flex items-center justify-between text-xs text-base-content/70 border-t border-base-200 shrink-0">
+            <div className="p-3 bg-base-100 flex items-center justify-between gap-2 text-xs text-base-content/70 border-t border-base-200 shrink-0">
               <span className="truncate pr-2">{channelName || "Assemblée Chrétienne de Goma Keshero"}</span>
-              <a
-                href={parsed.originalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-bold text-primary hover:underline shrink-0"
-              >
-                <span>Ouvrir sur {parsed.platformLabel}</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-1 font-bold text-base-content/80 hover:text-primary transition cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Partager</span>
+                </button>
+                <a
+                  href={parsed.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold text-primary hover:underline shrink-0"
+                >
+                  <span>Ouvrir sur {parsed.platformLabel}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
             </div>
           </div>
         </div>

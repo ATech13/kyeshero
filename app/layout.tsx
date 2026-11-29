@@ -53,9 +53,6 @@ export const metadata: Metadata = {
   authors: [{ name: "Assemblée Chrétienne de Goma Kyeshero" }],
   creator: "Assemblée Chrétienne de Goma Kyeshero",
   publisher: "Assemblée Chrétienne de Goma Kyeshero",
-  alternates: {
-    canonical: siteUrl,
-  },
   icons: {
     icon: [
       { url: "/images/logo.png" },
@@ -142,7 +139,6 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="fr" data-theme="eglise" className={montserrat.variable}>
         <head>
-          <link rel="image_src" href={`${siteUrl}/images/logo-share.png`} />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}

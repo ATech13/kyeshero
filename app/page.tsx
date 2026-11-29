@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import HomeHeroPresentation from "./components/HomeHeroPresentation";
 import HomeTransitionSection from "./components/HomeTransitionSection";
 import HomeLiveOrVideoSection from "./components/HomeLiveOrVideoSection";
 import { getUnifiedPublications } from "@/actions/events";
 import { getPublicYouTubeVideos } from "@/actions/videos";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default async function Home() {
 

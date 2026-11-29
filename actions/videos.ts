@@ -54,6 +54,23 @@ export async function getPublicYouTubeVideos(options?: { limit?: number; search?
   });
 }
 
+export async function getPublicYouTubeVideoBySlug(slugOrId: string) {
+  if (!slugOrId) return null;
+
+  return prisma.youTubeVideo.findFirst({
+    where: {
+      OR: [{ slug: slugOrId }, { id: slugOrId }],
+      status: VideoStatus.PUBLISHED,
+      visibility: Visibility.PUBLIC,
+    },
+    include: {
+      createdBy: {
+        select: { firstName: true, lastName: true },
+      },
+    },
+  });
+}
+
 export async function getAllAdminYouTubeVideos() {
   await requireAdmin();
   return prisma.youTubeVideo.findMany({

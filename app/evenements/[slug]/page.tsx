@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import PhotoPublicationCard from "@/app/components/PhotoPublicationCard";
+import { buildDetailShareMetadata } from "@/lib/share-metadata";
 
 export async function generateMetadata({
   params,
@@ -17,28 +18,19 @@ export async function generateMetadata({
     return { title: "Publication non trouvée" };
   }
 
-  const shareImage = item.coverImageUrl || "/images/logo-share.png";
+  const firstEventImage = item.images?.[0]?.imageUrl || item.coverImageUrl;
+  const description =
+    item.description?.trim() ||
+    item.images?.[0]?.caption?.trim() ||
+    `${item.title} — Assemblée Chrétienne de Goma Kyeshero.`;
 
-  return {
-    title: `${item.title} · Assemblée Chrétienne de Goma Kyeshero`,
-    description: item.description || item.title,
-    openGraph: {
-      title: item.title,
-      description: item.description || undefined,
-      images: [
-        {
-          url: shareImage,
-          alt: item.title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: item.title,
-      description: item.description || undefined,
-      images: [shareImage],
-    },
-  };
+  return buildDetailShareMetadata({
+    path: `/evenements/${item.slug}`,
+    title: item.title,
+    description,
+    imageUrl: firstEventImage,
+    ogType: "article",
+  });
 }
 
 export const dynamic = "force-dynamic";
