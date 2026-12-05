@@ -77,7 +77,7 @@ export default function Navbar() {
     return (
         <header
             ref={headerRef}
-            className="sticky top-0 z-40 w-full max-w-full border-b border-base-300/80 bg-base-100/95 backdrop-blur-md"
+            className="sticky top-0 z-40 w-full max-w-full border-b border-base-300/80 bg-base-100/95 backdrop-blur-md pt-[env(safe-area-inset-top)]"
         >
             {/* Barre supérieure principale */}
             <div className="mx-auto flex md:grid md:grid-cols-[1fr_auto_1fr] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3">
@@ -91,7 +91,9 @@ export default function Navbar() {
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center text-primary-content">
                         <Image
                             src={logo}
-                            alt="logo"
+                            alt="Logo Assemblée Chrétienne de Goma Kyeshero"
+                            sizes="36px"
+                            priority
                             className="h-full w-full object-contain" />
                     </div>
                     <div className="flex flex-col">

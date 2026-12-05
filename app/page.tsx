@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import HomeHeroPresentation from "./components/HomeHeroPresentation";
 import HomeTransitionSection from "./components/HomeTransitionSection";
 import HomeLiveOrVideoSection from "./components/HomeLiveOrVideoSection";
+import JsonLdScript from "./components/JsonLdScript";
+import { buildBreadcrumbJsonLd } from "@/lib/seo-jsonld";
 import { getUnifiedPublications } from "@/actions/events";
 import { getPublicYouTubeVideos } from "@/actions/videos";
 
@@ -22,6 +24,7 @@ export default async function Home() {
 
   return (
     <div className="w-full min-h-screen flex flex-col justify-start animate-in fade-in duration-500 overflow-x-clip">
+      <JsonLdScript data={buildBreadcrumbJsonLd([])} />
       {/* ============================================================ */}
       {/* ZONE 1 : PRÉSENTATION & ENSEIGNEMENT APOSTOLIQUE (0 -> 100vh)  */}
       {/* Carousel fluide, message principal, logo & fondements         */}

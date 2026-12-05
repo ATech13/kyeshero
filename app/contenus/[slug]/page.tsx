@@ -6,6 +6,8 @@ import { getPublicYouTubeVideoBySlug } from "@/actions/videos";
 import { parseVideo } from "@/lib/video-platforms";
 import { isYouTubeVideoLive } from "@/lib/youtube";
 import { buildDetailShareMetadata } from "@/lib/share-metadata";
+import { buildBreadcrumbJsonLd, buildVideoJsonLd } from "@/lib/seo-jsonld";
+import JsonLdScript from "@/app/components/JsonLdScript";
 import PreachingInteractionForm from "@/app/components/PreachingInteractionForm";
 import ShareLinkButton from "@/app/components/ShareLinkButton";
 
@@ -73,8 +75,29 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
       })
     : null;
 
+  const videoThumb =
+    parsed.thumbnailUrl && !parsed.thumbnailUrl.includes("/images/church.")
+      ? parsed.thumbnailUrl
+      : null;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8 space-y-6 animate-in fade-in duration-500">
+      <JsonLdScript
+        data={buildBreadcrumbJsonLd([
+          { name: "Contenus", path: "/contenus" },
+          { name: video.title, path: `/contenus/${video.slug}` },
+        ])}
+      />
+      <JsonLdScript
+        data={buildVideoJsonLd({
+          slug: video.slug,
+          title: video.title,
+          description: video.description,
+          thumbnailUrl: videoThumb,
+          uploadDate: video.publishedAt || video.createdAt,
+          embedUrl: parsed.embedUrl,
+        })}
+      />
       <div>
         <Link
           href="/contenus"

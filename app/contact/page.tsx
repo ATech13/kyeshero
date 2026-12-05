@@ -1,16 +1,25 @@
 import { MapPin, Phone, Youtube, MessageCircle } from "lucide-react";
 import { CHURCH_CONFIG } from "@/lib/church-info";
+import { buildBreadcrumbJsonLd } from "@/lib/seo-jsonld";
+import JsonLdScript from "@/app/components/JsonLdScript";
 import WhatsAppContactForm from "@/app/components/WhatsAppContactForm";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact & Localisation · Assemblée Chrétienne de Goma Kyeshero",
+  title: "Contact & Localisation",
   description:
     "Coordonnées officielles, localisation à Kyeshero (Goma) et contact direct pour joindre l'Assemblée Chrétienne de Goma Kyeshero.",
+  alternates: {
+    canonical: "/contact",
+  },
   openGraph: {
     title: "Contact & Localisation · Assemblée Chrétienne de Goma Kyeshero",
     description:
       "Coordonnées officielles, localisation à Kyeshero (Goma) et contact direct pour joindre l'Assemblée Chrétienne de Goma Kyeshero.",
+    url: "/contact",
+    siteName: "Assemblée Chrétienne de Goma Kyeshero",
+    locale: "fr_FR",
+    type: "website",
     images: [{ url: "/images/logo-share.png", width: 600, height: 600, alt: "Logo Assemblée Chrétienne de Goma Kyeshero" }],
   },
   twitter: {
@@ -25,6 +34,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-10 animate-in fade-in duration-500">
+      <JsonLdScript data={buildBreadcrumbJsonLd([{ name: "Contact", path: "/contact" }])} />
       <div className="text-center space-y-3">
         <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-base-content">
           Contactez l’Assemblée Chrétienne de Goma Kyeshero
@@ -50,7 +60,7 @@ export default function ContactPage() {
               <MapPin className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base">Adresse du lieu de culte</h3>
+              <h2 className="font-bold text-base">Adresse du lieu de culte</h2>
               <p className="text-sm text-base-content/70 mt-0.5">
                 Près de SOTRAKI, Quartier Keshero, Ville de Goma, Nord-Kivu, RDC
               </p>
@@ -62,7 +72,7 @@ export default function ContactPage() {
               <Phone className="h-5 w-5" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-bold text-base">Téléphone &amp; WhatsApp</h3>
+              <h2 className="font-bold text-base">Téléphone &amp; WhatsApp</h2>
               <p className="text-sm font-semibold text-base-content mt-0.5">
                 +243 991 267 790
               </p>
@@ -70,7 +80,7 @@ export default function ContactPage() {
           </div>
 
           <div className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-xs space-y-3">
-            <h3 className="font-bold text-base text-base-content">Nos Plateformes Officielles</h3>
+            <h2 className="font-bold text-base text-base-content">Nos Plateformes Officielles</h2>
             <div className="grid gap-2.5 pt-1">
               {/* YouTube */}
               <a

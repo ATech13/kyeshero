@@ -2,6 +2,8 @@ import { getPublicMedia } from "@/actions/media";
 import { getPublicYouTubeVideos } from "@/actions/videos";
 import { isYouTubeVideoLive } from "@/lib/youtube";
 import { detectVideoPlatform } from "@/lib/video-platforms";
+import { buildBreadcrumbJsonLd } from "@/lib/seo-jsonld";
+import JsonLdScript from "@/app/components/JsonLdScript";
 import ContentsExplorer from "./ContentsExplorer";
 import type { Metadata } from "next";
 
@@ -12,10 +14,17 @@ export const metadata: Metadata = {
   title: "Contenus · Prédications, Chansons & Vidéos",
   description:
     "Médiathèque officielle de l'Assemblée Chrétienne de Goma Kyeshero : prédications audio, chants et diffusions vidéo YouTube, Facebook et TikTok.",
+  alternates: {
+    canonical: "/contenus",
+  },
   openGraph: {
     title: "Contenus · Prédications, Chansons & Vidéos",
     description:
       "Médiathèque officielle de l'Assemblée Chrétienne de Goma Kyeshero : prédications audio, chants et diffusions vidéo YouTube, Facebook et TikTok.",
+    url: "/contenus",
+    siteName: "Assemblée Chrétienne de Goma Kyeshero",
+    locale: "fr_FR",
+    type: "website",
     images: [{ url: "/images/logo-share.png", width: 600, height: 600, alt: "Logo Assemblée Chrétienne de Goma Kyeshero" }],
   },
   twitter: {
@@ -43,6 +52,7 @@ export default async function ContentsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-10 animate-in fade-in duration-500">
+      <JsonLdScript data={buildBreadcrumbJsonLd([{ name: "Contenus", path: "/contenus" }])} />
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-base-300 pb-6">
         <div>

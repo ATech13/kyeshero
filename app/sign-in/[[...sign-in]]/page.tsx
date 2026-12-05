@@ -1,6 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Connexion",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function SignInPage({
   searchParams,

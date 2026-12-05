@@ -77,7 +77,7 @@ export default function Footer() {
   }
 
   return (
-    <footer ref={footerRef} className="border-t border-base-300 bg-base-200/60 text-base-content">
+    <footer ref={footerRef} className="border-t border-base-300 bg-base-200/60 text-base-content pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Col 1 : Identité & Présentation */}
@@ -86,7 +86,8 @@ export default function Footer() {
               <div className="flex h-9 w-9 shrink-0 items-center justify-center text-primary-content">
                           <Image
                             src={logo}
-                            alt="logo"
+                            alt="Logo Assemblée Chrétienne de Goma Kyeshero"
+                            sizes="36px"
                             className="h-full w-full object-contain" />
                         </div>
               <span className="font-black text-base tracking-tight">Assemblée Chrétienne</span>
@@ -101,9 +102,9 @@ export default function Footer() {
 
           {/* Col 2 : Navigation simplifiée */}
           <div className="footer-col">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
               Navigation
-            </h3>
+            </h2>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link href="/" className="hover:text-primary transition">Accueil</Link>
@@ -134,9 +135,9 @@ export default function Footer() {
 
           {/* Col 3 : Rassemblements */}
           <div className="footer-col">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
               Cultes &amp; Rassemblements
-            </h3>
+            </h2>
             <div className="space-y-2 text-xs sm:text-sm text-base-content/75">
               <p><strong className="text-base-content">Dimanche :</strong> 09h00 – 12h00</p>
               <p><strong className="text-base-content">Vendredi :</strong> 09h00 – 14h00 &amp; 15h00 – 17h00</p>
@@ -150,9 +151,9 @@ export default function Footer() {
 
           {/* Col 4 : Réseaux Sociaux Officiels */}
           <div className="footer-col">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-3">
               Réseaux Sociaux Officiels
-            </h3>
+            </h2>
             <p className="text-xs text-base-content/70 mb-3">
               Suivez nos cultes en direct, extraits de prédications et annonces sur nos comptes officiels :
             </p>

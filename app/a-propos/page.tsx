@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, BookOpen, Users, Cross, Calendar, MapPin, Sparkles, Quote as QuoteIcon, MessageCircle, ArrowRight } from "lucide-react";
 import { getPublicSermonQuotes } from "@/actions/quotes";
+import { buildBreadcrumbJsonLd } from "@/lib/seo-jsonld";
+import JsonLdScript from "@/app/components/JsonLdScript";
 import type { Metadata } from "next";
 import QuotesCarousel from "./QuotesCarousel";
 import ProgramsSchedule from "./ProgramsSchedule";
@@ -9,11 +11,18 @@ import { TeamShowcase, ChurchLifeGallery } from "./TeamGallery";
 import bg from "../../public/images/church.webp"
 
 export const metadata: Metadata = {
-  title: "À Propos | Assemblée Chrétienne de Goma Kyeshero",
+  title: "À Propos",
   description: "Vision, piliers de foi, programme des rassemblements et citations spirituelles de l'Assemblée Chrétienne de Goma Kyeshero.",
+  alternates: {
+    canonical: "/a-propos",
+  },
   openGraph: {
     title: "À Propos · Assemblée Chrétienne de Goma Kyeshero",
     description: "Vision, piliers de foi, programme des rassemblements et citations spirituelles de l'Assemblée Chrétienne de Goma Kyeshero.",
+    url: "/a-propos",
+    siteName: "Assemblée Chrétienne de Goma Kyeshero",
+    locale: "fr_FR",
+    type: "website",
     images: [{ url: "/images/logo-share.png", width: 600, height: 600, alt: "Logo Assemblée Chrétienne de Goma Kyeshero" }],
   },
   twitter: {
@@ -66,6 +75,7 @@ export default async function AboutPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-16 animate-in fade-in duration-500">
+      <JsonLdScript data={buildBreadcrumbJsonLd([{ name: "À Propos", path: "/a-propos" }])} />
       {/* En-tête */}
       <div className="text-center space-y-4">
         <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">

@@ -86,7 +86,7 @@ export default function WhatsAppContactForm({
       {/* En-tête */}
       <div className="border-b border-base-200/80 bg-base-200/40 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="text-xl sm:text-2xl font-black text-base-content">{title}</h3>
+          <h2 className="text-xl sm:text-2xl font-black text-base-content">{title}</h2>
           <p className="text-xs sm:text-sm text-base-content/70">{subtitle}</p>
         </div>
       </div>

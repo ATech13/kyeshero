@@ -130,9 +130,9 @@ export default function PreachingInteractionForm({
             Interaction
           </span>
         </div>
-        <h4 className="text-sm font-black text-base-content mt-0.5">
+        <h2 className="text-sm font-black text-base-content mt-0.5">
           Partager un message ou saluer
-        </h4>
+        </h2>
       </div>
 
       {isSuccess ? (
@@ -141,9 +141,9 @@ export default function PreachingInteractionForm({
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <h5 className="text-base font-bold text-base-content">
+            <h3 className="text-base font-bold text-base-content">
               Votre message a bien été envoyé !
-            </h5>
+            </h3>
             <p className="text-xs text-base-content/70 leading-relaxed max-w-xs mx-auto">
               Merci pour votre participation et que la grâce du Seigneur Jésus-Christ vous accompagne.
             </p>

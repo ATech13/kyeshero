@@ -4,6 +4,8 @@ import "./globals.css";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import PwaInstallBanner from "./components/PwaInstallBanner";
+import JsonLdScript from "./components/JsonLdScript";
+import { buildChurchSiteGraph } from "@/lib/seo-jsonld";
 import { Toaster } from "sonner";
 import { ClerkProvider } from "@clerk/nextjs";
 import { EdgeStoreProvider } from "@/lib/edgestore";
@@ -14,17 +16,22 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net";
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net").replace(/\/+$/, "");
 
 export const viewport: Viewport = {
-  themeColor: "#0f172a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1f3d32" },
+    { media: "(prefers-color-scheme: dark)", color: "#12191f" },
+  ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "ACKyeshero",
   title: {
     default: "Assemblée Chrétienne de Goma Kyeshero | Église Locale",
     template: "%s | Assemblée Chrétienne de Goma Kyeshero",
@@ -35,6 +42,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "ACKyeshero",
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   description:
     "Plateforme officielle de l'Assemblée Chrétienne de Goma Kyeshero. Retrouvez les horaires des cultes, les événements à venir, les prédications audio et les vidéos officielles de notre chaîne YouTube.",
   keywords: [
@@ -107,31 +117,6 @@ export const metadata: Metadata = {
   },
 };
 
-const churchJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Church",
-  name: "Assemblée Chrétienne de Goma Kyeshero",
-  alternateName: ["Assemblée Chrétienne de Keshero", "Assemblée Chrétienne de Goma"],
-  url: siteUrl,
-  logo: `${siteUrl}/images/logo-share.png`,
-  image: `${siteUrl}/images/logo-share.png`,
-  description:
-    "Plateforme officielle de l'Assemblée Chrétienne de Goma Kyeshero. Cultes d'adoration, prédications de la parole de Dieu, chants et communion fraternelle.",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Quartier Keshero",
-    addressLocality: "Goma",
-    addressRegion: "Nord-Kivu",
-    addressCountry: "CD",
-  },
-  telephone: "+243991267790",
-  sameAs: [
-    "https://www.youtube.com/@assembleechretiennegomakeshero",
-    "https://www.facebook.com/p/Assembl%C3%A9e-Chr%C3%A9tienne-de-Kyeshero-61561481871201/",
-    "https://www.tiktok.com/@ass.chret.kyeshero",
-  ],
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -139,10 +124,7 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="fr" data-theme="eglise" className={montserrat.variable}>
         <head>
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}
-          />
+          <JsonLdScript data={buildChurchSiteGraph()} />
         </head>
         <body className={`${montserrat.className} min-h-screen flex flex-col antialiased`}>
           <EdgeStoreProvider>

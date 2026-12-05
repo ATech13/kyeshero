@@ -474,7 +474,6 @@ export default function AdminContentsManager({
                             aria-label={`Modifier ${vid.title}`}
                           >
                             <Pencil className="h-4 w-4" />
-                            <span className="sm:hidden text-xs font-semibold">Modifier</span>
                           </button>
 
                           <button
@@ -484,7 +483,6 @@ export default function AdminContentsManager({
                             title="Supprimer la vidéo"
                           >
                             <Trash2 className="h-4 w-4" />
-                            <span className="sm:hidden text-xs font-semibold">Supprimer</span>
                           </button>
                         </div>
                       </div>

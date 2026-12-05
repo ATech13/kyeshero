@@ -6,8 +6,10 @@ import { getPostBySlug } from "@/actions/posts";
 import { POST_CATEGORY_LABELS, POST_CATEGORY_COLORS } from "@/lib/post-constants";
 import { PostCategory } from "@prisma/client";
 import PostGalleryView from "./PostGalleryView";
+import JsonLdScript from "@/app/components/JsonLdScript";
 import type { Metadata } from "next";
 import { buildDetailShareMetadata } from "@/lib/share-metadata";
+import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo-jsonld";
 
 interface PostPageProps {
   params: Promise<{
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     `${post.title} — Assemblée Chrétienne de Goma Kyeshero.`;
 
   return buildDetailShareMetadata({
-    path: `/publications/${post.slug}`,
+    path: `/evenements/${post.slug}`,
     title: post.title,
     description,
     imageUrl: firstImage,
@@ -73,8 +75,27 @@ export default async function SinglePostPage({ params }: PostPageProps) {
     .filter(Boolean)
     .join(" ");
 
+  const firstImage = post.images?.[0]?.imageUrl || post.coverImageUrl;
+
   return (
     <article className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-8 animate-in fade-in duration-500">
+      <JsonLdScript
+        data={buildBreadcrumbJsonLd([
+          { name: "Événements", path: "/evenements" },
+          { name: post.title, path: `/evenements/${post.slug}` },
+        ])}
+      />
+      <JsonLdScript
+        data={buildArticleJsonLd({
+          path: `/evenements/${post.slug}`,
+          title: post.title,
+          description: post.description || post.images?.[0]?.caption,
+          imageUrl: firstImage,
+          datePublished: post.publishedAt || post.createdAt,
+          dateModified: post.updatedAt,
+          authorName: authorName || undefined,
+        })}
+      />
       {/* Retour navigation */}
       <div>
         <Link
