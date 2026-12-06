@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, safeDbRead } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-user";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -39,16 +39,21 @@ export async function getPublicSermonQuotes(options?: {
     ];
   }
 
-  return prisma.sermonQuote.findMany({
-    where,
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: options?.limit ?? 20,
-    include: {
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.sermonQuote.findMany({
+        where,
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: options?.limit ?? 20,
+        include: {
+          createdBy: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      }),
+    [],
+    "getPublicSermonQuotes"
+  );
 }
 
 export async function getAllAdminSermonQuotes(options?: {

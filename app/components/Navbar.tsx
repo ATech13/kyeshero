@@ -9,8 +9,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import ToggleTheme from "./ToggleTheme";
 import { CHURCH_SOCIAL_LINKS } from "@/lib/church-info";
-import logo from "../../public/images/logo.png"
-import Image from "next/image"
+import Image from "next/image";
 
 gsap.registerPlugin(useGSAP);
 
@@ -90,9 +89,11 @@ export default function Navbar() {
                 >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center text-primary-content">
                         <Image
-                            src={logo}
+                            src="/icons/icon-192x192.png"
                             alt="Logo Assemblée Chrétienne de Goma Kyeshero"
-                            sizes="36px"
+                            width={36}
+                            height={36}
+                            unoptimized
                             priority
                             className="h-full w-full object-contain" />
                     </div>

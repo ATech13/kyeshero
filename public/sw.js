@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ackyeshero-v2";
+const CACHE_VERSION = "ackyeshero-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
@@ -6,12 +6,10 @@ const IMAGES_CACHE = `${CACHE_VERSION}-images`;
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGES_CACHE, IMAGES_CACHE]);
 
 const PRECACHE_SHELL_URLS = [
-  "/offline",
   "/manifest.webmanifest",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
-  "/images/logo.png",
   "/images/logo-share.png",
 ];
 
@@ -34,6 +32,14 @@ function isNextInternalDynamicRequest(request, url) {
   return false;
 }
 
+function isCacheableBasicResponse(response) {
+  if (!response || !response.ok || response.redirected || response.type !== "basic") {
+    return false;
+  }
+  const cacheControl = response.headers.get("Cache-Control") || "";
+  return !cacheControl.includes("no-store") && !cacheControl.includes("private");
+}
+
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
   const keys = await cache.keys();
@@ -46,11 +52,23 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
+
+      // Pré-cache critique de /offline sans jamais enregistrer une réponse redirigée
+      const offlineRes = await fetch(new Request("/offline", { cache: "reload" }));
+      if (!offlineRes.ok || offlineRes.redirected || offlineRes.type !== "basic") {
+        throw new Error("Échec du pré-cache de /offline");
+      }
+      await cache.put("/offline", offlineRes);
+
       await Promise.allSettled(
-        PRECACHE_SHELL_URLS.map((url) =>
-          cache.add(new Request(url, { cache: "reload" }))
-        )
+        PRECACHE_SHELL_URLS.map(async (url) => {
+          const res = await fetch(new Request(url, { cache: "reload" }));
+          if (res.ok && !res.redirected && res.type === "basic") {
+            await cache.put(url, res);
+          }
+        })
       );
+
       // Premier déploiement sans SW actif : activation immédiate.
       // Sinon, laisser l'utilisateur déclencher la mise à jour proprement.
       if (!self.registration.active) {
@@ -87,7 +105,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (isExcludedPath(url.pathname)) return;
-  if (isNextInternalDynamicRequest(request, url)) return;
+
+  // Ne jamais mettre en cache les requêtes internes RSC / App Router ;
+  // hors ligne, renvoyer 503 évite un rejet "Failed to fetch" non capturé et laisse Next basculer en navigation HTML.
+  if (isNextInternalDynamicRequest(request, url)) {
+    event.respondWith(
+      fetch(request).catch(
+        () =>
+          new Response("", {
+            status: 503,
+            statusText: "Offline",
+            headers: { "X-PWA-Offline": "1" },
+          })
+      )
+    );
+    return;
+  }
 
   // 1. Pages HTML : NetworkFirst avec repli cache puis page hors connexion
   if (request.mode === "navigate") {
@@ -95,13 +128,13 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const networkRes = await fetch(request);
-          const cacheControl = networkRes.headers.get("Cache-Control") || "";
-          if (
-            networkRes.ok &&
-            networkRes.type === "basic" &&
-            !cacheControl.includes("no-store") &&
-            !cacheControl.includes("private")
-          ) {
+          if (networkRes.status >= 500) {
+            const cachedOnServerError = await caches.match(request);
+            if (cachedOnServerError && !cachedOnServerError.redirected) {
+              return cachedOnServerError;
+            }
+          }
+          if (isCacheableBasicResponse(networkRes)) {
             const pagesCache = await caches.open(PAGES_CACHE);
             await pagesCache.put(request, networkRes.clone());
             trimCache(PAGES_CACHE, 25).catch(() => {});
@@ -109,9 +142,9 @@ self.addEventListener("fetch", (event) => {
           return networkRes;
         } catch {
           const cachedPage = await caches.match(request);
-          if (cachedPage) return cachedPage;
+          if (cachedPage && !cachedPage.redirected) return cachedPage;
           const offlineFallback = await caches.match("/offline");
-          if (offlineFallback) return offlineFallback;
+          if (offlineFallback && !offlineFallback.redirected) return offlineFallback;
           return new Response("Hors connexion", {
             status: 503,
             headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -129,7 +162,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         const networkRes = await fetch(request);
-        if (networkRes.ok && networkRes.type === "basic") {
+        if (networkRes.ok && !networkRes.redirected && networkRes.type === "basic") {
           const staticCache = await caches.open(STATIC_CACHE);
           staticCache.put(request, networkRes.clone()).catch(() => {});
         }
@@ -151,7 +184,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         const networkPromise = fetch(request)
           .then(async (networkRes) => {
-            if (networkRes.ok && networkRes.type === "basic") {
+            if (networkRes.ok && !networkRes.redirected && networkRes.type === "basic") {
               const imagesCache = await caches.open(IMAGES_CACHE);
               await imagesCache.put(request, networkRes.clone());
               trimCache(IMAGES_CACHE, 60).catch(() => {});

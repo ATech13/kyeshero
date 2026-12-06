@@ -1,25 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { RefreshCw, Home, Wifi, WifiOff } from "lucide-react";
+
+async function checkServerReachable(): Promise<boolean> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+  try {
+    const res = await fetch("/manifest.webmanifest", {
+      method: "HEAD",
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function OfflineActions() {
   const [isOnline, setIsOnline] = useState(false);
 
+  const navigateBackOnline = useCallback(() => {
+    if (window.location.pathname === "/offline") {
+      window.location.assign("/");
+    } else {
+      window.location.reload();
+    }
+  }, []);
+
+  const handleRetry = useCallback(async () => {
+    const reachable = await checkServerReachable();
+    setIsOnline(reachable);
+    if (reachable) {
+      navigateBackOnline();
+    }
+  }, [navigateBackOnline]);
+
   useEffect(() => {
-    setIsOnline(navigator.onLine);
+    let active = true;
+
+    const verifyAndRecover = async () => {
+      const reachable = await checkServerReachable();
+      if (!active) return;
+      setIsOnline(reachable);
+      if (reachable && window.location.pathname !== "/offline") {
+        window.location.reload();
+      }
+    };
 
     const handleOnline = () => {
-      setIsOnline(true);
-      window.location.reload();
+      verifyAndRecover();
     };
-    const handleOffline = () => setIsOnline(false);
+    const handleOffline = () => {
+      if (active) setIsOnline(false);
+    };
+
+    checkServerReachable().then((reachable) => {
+      if (active) setIsOnline(reachable);
+    });
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
+      active = false;
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
@@ -35,7 +80,7 @@ export default function OfflineActions() {
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={handleRetry}
           className="btn btn-primary btn-sm rounded-xl font-bold gap-2"
         >
           <RefreshCw className="h-4 w-4" />

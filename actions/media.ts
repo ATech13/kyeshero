@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, safeDbRead } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-user";
 import { deleteImageKitFile } from "@/lib/imagekit";
 import { revalidatePath } from "next/cache";
@@ -51,16 +51,21 @@ export async function getPublicMedia(options?: {
       : {}),
   };
 
-  return prisma.media.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: options?.limit ?? 30,
-    include: {
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.media.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: options?.limit ?? 30,
+        include: {
+          createdBy: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      }),
+    [],
+    "getPublicMedia"
+  );
 }
 
 export async function getAllAdminMedia() {

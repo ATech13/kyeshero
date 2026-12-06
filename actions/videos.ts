@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, safeDbRead } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-user";
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 import { parseVideo } from "@/lib/video-platforms";
@@ -42,33 +42,43 @@ export async function getPublicYouTubeVideos(options?: { limit?: number; search?
       : {}),
   };
 
-  return prisma.youTubeVideo.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: options?.limit ?? 30,
-    include: {
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.youTubeVideo.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: options?.limit ?? 30,
+        include: {
+          createdBy: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      }),
+    [],
+    "getPublicYouTubeVideos"
+  );
 }
 
 export async function getPublicYouTubeVideoBySlug(slugOrId: string) {
   if (!slugOrId) return null;
 
-  return prisma.youTubeVideo.findFirst({
-    where: {
-      OR: [{ slug: slugOrId }, { id: slugOrId }],
-      status: VideoStatus.PUBLISHED,
-      visibility: Visibility.PUBLIC,
-    },
-    include: {
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.youTubeVideo.findFirst({
+        where: {
+          OR: [{ slug: slugOrId }, { id: slugOrId }],
+          status: VideoStatus.PUBLISHED,
+          visibility: Visibility.PUBLIC,
+        },
+        include: {
+          createdBy: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      }),
+    null,
+    "getPublicYouTubeVideoBySlug"
+  );
 }
 
 export async function getAllAdminYouTubeVideos() {

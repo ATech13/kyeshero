@@ -18,8 +18,8 @@ export default clerkMiddleware(async (auth, req) => {
 
 export const config = {
   matcher: [
-    // Ignorer les fichiers statiques Next.js et les assets
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Ignorer les fichiers statiques Next.js, les routes PWA techniques (/offline, /sw.js, /manifest) et les assets
+    "/((?!_next|offline|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Toujours exécuter pour les routes API
     "/(api|trpc)(.*)",
   ],

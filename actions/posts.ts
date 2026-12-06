@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, safeDbRead } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-user";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -59,33 +59,43 @@ export async function getPublicPosts(options?: {
     ];
   }
 
-  return prisma.post.findMany({
-    where,
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: options?.limit ?? 20,
-    include: {
-      images: {
-        orderBy: { sortOrder: "asc" },
-      },
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.post.findMany({
+        where,
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: options?.limit ?? 20,
+        include: {
+          images: {
+            orderBy: { sortOrder: "asc" },
+          },
+          createdBy: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      }),
+    [],
+    "getPublicPosts"
+  );
 }
 
 export async function getPostBySlug(slug: string) {
-  return prisma.post.findUnique({
-    where: { slug },
-    include: {
-      images: {
-        orderBy: { sortOrder: "asc" },
-      },
-      createdBy: {
-        select: { firstName: true, lastName: true, imageUrl: true },
-      },
-    },
-  });
+  return safeDbRead(
+    () =>
+      prisma.post.findUnique({
+        where: { slug },
+        include: {
+          images: {
+            orderBy: { sortOrder: "asc" },
+          },
+          createdBy: {
+            select: { firstName: true, lastName: true, imageUrl: true },
+          },
+        },
+      }),
+    null,
+    "getPostBySlug"
+  );
 }
 
 export async function getAllAdminPosts(options?: {

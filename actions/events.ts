@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, safeDbRead } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-user";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -106,101 +106,105 @@ export async function getPhotoPublications(options?: {
     ];
   }
 
-  let posts = await prisma.post.findMany({
-    where,
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: options?.limit ?? 30,
-    include: {
-      images: {
-        orderBy: { sortOrder: "asc" },
+  return safeDbRead(async () => {
+    let posts = await prisma.post.findMany({
+      where,
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: options?.limit ?? 30,
+      include: {
+        images: {
+          orderBy: { sortOrder: "asc" },
+        },
+        createdBy: {
+          select: { firstName: true, lastName: true },
+        },
       },
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+    });
 
-  posts = await attachLikesCount(posts);
+    posts = await attachLikesCount(posts);
 
-  return posts.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    description: p.description,
-    likesCount: typeof p.likesCount === "number" ? p.likesCount : 0,
-    publishedAt: p.publishedAt || p.createdAt,
-    status: p.status,
-    visibility: p.visibility,
-    createdAt: p.createdAt,
-    coverImageUrl: p.coverImageUrl || p.images[0]?.imageUrl || null,
-    authorName: p.createdBy
-      ? `${p.createdBy.firstName || ""} ${p.createdBy.lastName || ""}`.trim()
-      : "Assemblée Chrétienne de Goma",
-    images: p.images.map((img) => ({
-      id: img.id,
-      imageUrl: img.imageUrl,
-      imageKitFileId: img.imageKitFileId,
-      caption: img.caption,
-      sortOrder: img.sortOrder,
-    })),
-  }));
+    return posts.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      description: p.description,
+      likesCount: typeof p.likesCount === "number" ? p.likesCount : 0,
+      publishedAt: p.publishedAt || p.createdAt,
+      status: p.status,
+      visibility: p.visibility,
+      createdAt: p.createdAt,
+      coverImageUrl: p.coverImageUrl || p.images[0]?.imageUrl || null,
+      authorName: p.createdBy
+        ? `${p.createdBy.firstName || ""} ${p.createdBy.lastName || ""}`.trim()
+        : "Assemblée Chrétienne de Goma",
+      images: p.images.map((img) => ({
+        id: img.id,
+        imageUrl: img.imageUrl,
+        imageKitFileId: img.imageKitFileId,
+        caption: img.caption,
+        sortOrder: img.sortOrder,
+      })),
+    }));
+  }, [], "getPhotoPublications");
 }
 
 // Récupérer une publication photo par son slug
 export async function getPhotoPublicationBySlug(
   slug: string
 ): Promise<PhotoPublication | null> {
-  const post = await prisma.post.findUnique({
-    where: { slug },
-    include: {
-      images: {
-        orderBy: { sortOrder: "asc" },
+  return safeDbRead(async () => {
+    const post = await prisma.post.findUnique({
+      where: { slug },
+      include: {
+        images: {
+          orderBy: { sortOrder: "asc" },
+        },
+        createdBy: {
+          select: { firstName: true, lastName: true },
+        },
       },
-      createdBy: {
-        select: { firstName: true, lastName: true },
-      },
-    },
-  });
+    });
 
-  if (!post) return null;
+    if (!post) return null;
 
-  let likesCount = typeof post.likesCount === "number" ? post.likesCount : 0;
-  if (typeof post.likesCount !== "number") {
-    try {
-      const rows: any[] = await prisma.$queryRawUnsafe(
-        `SELECT "likesCount" FROM "Post" WHERE id = $1`,
-        post.id
-      );
-      if (rows.length > 0 && typeof rows[0]?.likesCount === "number") {
-        likesCount = rows[0].likesCount;
+    let likesCount = typeof post.likesCount === "number" ? post.likesCount : 0;
+    if (typeof post.likesCount !== "number") {
+      try {
+        const rows: any[] = await prisma.$queryRawUnsafe(
+          `SELECT "likesCount" FROM "Post" WHERE id = $1`,
+          post.id
+        );
+        if (rows.length > 0 && typeof rows[0]?.likesCount === "number") {
+          likesCount = rows[0].likesCount;
+        }
+      } catch {
+        // Ignorer
       }
-    } catch {
-      // Ignorer
     }
-  }
 
-  return {
-    id: post.id,
-    slug: post.slug,
-    title: post.title,
-    description: post.description,
-    likesCount,
-    publishedAt: post.publishedAt || post.createdAt,
-    status: post.status,
-    visibility: post.visibility,
-    createdAt: post.createdAt,
-    coverImageUrl: post.coverImageUrl || post.images[0]?.imageUrl || null,
-    authorName: post.createdBy
-      ? `${post.createdBy.firstName || ""} ${post.createdBy.lastName || ""}`.trim()
-      : "Assemblée Chrétienne de Goma",
-    images: post.images.map((img) => ({
-      id: img.id,
-      imageUrl: img.imageUrl,
-      imageKitFileId: img.imageKitFileId,
-      caption: img.caption,
-      sortOrder: img.sortOrder,
-    })),
-  };
+    return {
+      id: post.id,
+      slug: post.slug,
+      title: post.title,
+      description: post.description,
+      likesCount,
+      publishedAt: post.publishedAt || post.createdAt,
+      status: post.status,
+      visibility: post.visibility,
+      createdAt: post.createdAt,
+      coverImageUrl: post.coverImageUrl || post.images[0]?.imageUrl || null,
+      authorName: post.createdBy
+        ? `${post.createdBy.firstName || ""} ${post.createdBy.lastName || ""}`.trim()
+        : "Assemblée Chrétienne de Goma",
+      images: post.images.map((img) => ({
+        id: img.id,
+        imageUrl: img.imageUrl,
+        imageKitFileId: img.imageKitFileId,
+        caption: img.caption,
+        sortOrder: img.sortOrder,
+      })),
+    };
+  }, null, "getPhotoPublicationBySlug");
 }
 
 // Récupérer toutes les publications photos pour l'admin

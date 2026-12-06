@@ -20,7 +20,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net").repl
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#1f3d32" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#12191f" },
   ],
   width: "device-width",
@@ -65,11 +65,10 @@ export const metadata: Metadata = {
   publisher: "Assemblée Chrétienne de Goma Kyeshero",
   icons: {
     icon: [
-      { url: "/images/logo.png" },
       { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: "/images/logo.png",
+    shortcut: "/icons/icon-192x192.png",
     apple: [
       { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],

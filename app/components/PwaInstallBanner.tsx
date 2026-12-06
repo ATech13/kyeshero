@@ -196,12 +196,7 @@ export default function PwaInstallBanner() {
     window.addEventListener("appinstalled", handleAppInstalled);
 
     let iosTimer: ReturnType<typeof setTimeout> | null = null;
-    let isMarkedInstalled = false;
-    try {
-      isMarkedInstalled = localStorage.getItem(INSTALLED_STORAGE_KEY) === "true";
-    } catch {}
-
-    if (iosDevice && !isRecentlyDismissed && !isMarkedInstalled) {
+    if (iosDevice && !isRecentlyDismissed) {
       iosTimer = setTimeout(() => {
         setShowInstallBanner(true);
       }, 3000);
@@ -240,25 +235,30 @@ export default function PwaInstallBanner() {
     waitingWorker.postMessage({ type: "SKIP_WAITING" });
   };
 
+  const hasBottomBanner = Boolean(waitingWorker || showInstallBanner);
+  if (!isOffline && !hasBottomBanner) return null;
+
   return (
-    <>
+    <div className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex flex-col items-start gap-2.5 sm:flex-row sm:items-end sm:justify-between">
       {/* Indicateur discret hors ligne */}
-      {isOffline && (
+      {isOffline ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 inline-flex items-center gap-2 rounded-full border border-warning/40 bg-base-100/95 px-3.5 py-1.5 text-xs font-bold text-warning shadow-lg backdrop-blur-md"
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-warning/40 bg-base-100/95 px-3.5 py-1.5 text-xs font-bold text-warning shadow-lg backdrop-blur-md"
         >
           <WifiOff className="h-3.5 w-3.5 shrink-0" />
           <span>Mode hors ligne</span>
         </div>
+      ) : (
+        <span className="hidden sm:block" aria-hidden="true" />
       )}
 
       {/* Notification discrète de mise à jour disponible */}
       {waitingWorker && (
         <aside
           aria-label="Mise à jour de l'application"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="pointer-events-auto w-full sm:w-auto sm:max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <div className="rounded-2xl border border-primary/40 bg-base-100/95 p-3.5 shadow-2xl backdrop-blur-md flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -295,7 +295,7 @@ export default function PwaInstallBanner() {
       {showInstallBanner && !waitingWorker && (
         <aside
           aria-label="Installation de l'application"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="pointer-events-auto w-full sm:w-auto sm:max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <div className="rounded-2xl border border-primary/30 bg-base-100/95 p-3.5 shadow-2xl backdrop-blur-md">
             <div className="flex items-center gap-3">
@@ -305,6 +305,7 @@ export default function PwaInstallBanner() {
                   alt="ACKyeshero"
                   width={44}
                   height={44}
+                  unoptimized
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -362,6 +363,6 @@ export default function PwaInstallBanner() {
           </div>
         </aside>
       )}
-    </>
+    </div>
   );
 }

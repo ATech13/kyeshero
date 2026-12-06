@@ -5,8 +5,7 @@ import Link from "next/link";
 import { MapPin, Phone, Youtube, Cross, Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
-import logo from "../../public/images/logo.png"
-import Image from "next/image"
+import Image from "next/image";
 
 import { CHURCH_SOCIAL_LINKS } from "@/lib/church-info";
 export { CHURCH_SOCIAL_LINKS };
@@ -85,9 +84,11 @@ export default function Footer() {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center text-primary-content">
                           <Image
-                            src={logo}
+                            src="/icons/icon-192x192.png"
                             alt="Logo Assemblée Chrétienne de Goma Kyeshero"
-                            sizes="36px"
+                            width={36}
+                            height={36}
+                            unoptimized
                             className="h-full w-full object-contain" />
                         </div>
               <span className="font-black text-base tracking-tight">Assemblée Chrétienne</span>
