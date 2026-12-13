@@ -9,6 +9,7 @@ import { buildChurchSiteGraph } from "@/lib/seo-jsonld";
 import { Toaster } from "sonner";
 import { ClerkProvider } from "@clerk/nextjs";
 import { EdgeStoreProvider } from "@/lib/edgestore";
+import { Analytics } from "@vercel/analytics/next";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -137,6 +138,7 @@ export default function RootLayout({
             <main className="flex-1 w-full max-w-full overflow-x-clip">{children}</main>
             <Footer />
             <PwaInstallBanner />
+            <Analytics />
           </EdgeStoreProvider>
         </body>
       </html>
