@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/lib/share-metadata";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net").replace(/\/+$/, "");
+  const siteUrl = getSiteUrl();
 
   return {
     rules: [

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+export const DEFAULT_SITE_URL = "https://acgomakyeshero.org";
+
 export interface ResolvedShareImage {
   url: string;
   width?: number;
@@ -11,7 +13,23 @@ export interface ResolvedShareImage {
  * Retourne l'URL canonique du site sans slash final.
  */
 export function getSiteUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net").replace(/\/+$/, "");
+  const raw = (process.env.NEXT_PUBLIC_APP_URL || DEFAULT_SITE_URL).trim();
+  if (!raw) return DEFAULT_SITE_URL;
+
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+
+  try {
+    const parsed = new URL(withProtocol);
+    if (
+      parsed.hostname === "kyeshero.net" ||
+      parsed.hostname === "www.kyeshero.net"
+    ) {
+      return DEFAULT_SITE_URL;
+    }
+    return parsed.origin;
+  } catch {
+    return DEFAULT_SITE_URL;
+  }
 }
 
 /**

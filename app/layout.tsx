@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import PwaInstallBanner from "./components/PwaInstallBanner";
 import JsonLdScript from "./components/JsonLdScript";
 import { buildChurchSiteGraph } from "@/lib/seo-jsonld";
+import { getSiteUrl } from "@/lib/share-metadata";
 import { Toaster } from "sonner";
 import { ClerkProvider } from "@clerk/nextjs";
 import { EdgeStoreProvider } from "@/lib/edgestore";
@@ -16,7 +17,7 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
-const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://kyeshero.net").replace(/\/+$/, "");
+const siteUrl = getSiteUrl();
 
 export const viewport: Viewport = {
   themeColor: [
@@ -58,7 +59,8 @@ export const metadata: Metadata = {
     "pasteur bake norbert",
     "église république démocratique du congo",
     "message du temps de la fin",
-    "kyeshero net",
+    "acgomakyeshero",
+    "acgomakyeshero.org",
   ],
   authors: [{ name: "Assemblée Chrétienne de Goma Kyeshero" }],
   creator: "Assemblée Chrétienne de Goma Kyeshero",
