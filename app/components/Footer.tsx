@@ -2,7 +2,7 @@
 
 import { useRef, useEffect } from "react";
 import Link from "next/link";
-import { MapPin, Phone, Youtube, Cross, Shield } from "lucide-react";
+import { MapPin, Phone, Youtube, Cross, Shield, Radio } from "lucide-react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import Image from "next/image";
@@ -121,6 +121,15 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/contact" className="hover:text-primary transition">Contact &amp; Accès</Link>
+              </li>
+              <li>
+                <Link
+                  href="/audio-live"
+                  className="hover:text-primary transition inline-flex items-center gap-1.5"
+                >
+                  <Radio className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Audio en direct</span>
+                </Link>
               </li>
               <li className="pt-1">
                 <Link

@@ -1,7 +1,11 @@
-const CACHE_VERSION = "ackyeshero-v3";
+const CACHE_VERSION = "ackyeshero-v4";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
+const IS_LOCAL_HOST =
+  self.location.hostname === "localhost" ||
+  self.location.hostname === "127.0.0.1" ||
+  self.location.hostname === "[::1]";
 
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGES_CACHE, IMAGES_CACHE]);
 
@@ -69,9 +73,9 @@ self.addEventListener("install", (event) => {
         })
       );
 
-      // Premier déploiement sans SW actif : activation immédiate.
+      // Premier déploiement sans SW actif (ou hôte local) : activation immédiate.
       // Sinon, laisser l'utilisateur déclencher la mise à jour proprement.
-      if (!self.registration.active) {
+      if (!self.registration.active || IS_LOCAL_HOST) {
         await self.skipWaiting();
       }
     })()
@@ -155,8 +159,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Bundles Next.js immuables (JS/CSS/fonts hashés) : CacheFirst
+  // 2. Bundles Next.js immuables (JS/CSS/fonts hashés) : CacheFirst en prod uniquement
   if (url.pathname.startsWith("/_next/static/")) {
+    if (IS_LOCAL_HOST) {
+      return;
+    }
     event.respondWith(
       (async () => {
         const cached = await caches.match(request);

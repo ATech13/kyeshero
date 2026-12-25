@@ -52,6 +52,30 @@ export default function PwaInstallBanner() {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
+    // En développement, ne jamais enregistrer le SW (évite les chunks JS dev en cache face au HTML à jour)
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) =>
+          Promise.all(registrations.map((registration) => registration.unregister()))
+        )
+        .catch(() => {});
+
+      if ("caches" in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((key) => key.startsWith("ackyeshero-"))
+                .map((key) => caches.delete(key))
+            )
+          )
+          .catch(() => {});
+      }
+      return;
+    }
+
     let registrationRef: ServiceWorkerRegistration | null = null;
     let isMounted = true;
 
